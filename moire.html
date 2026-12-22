@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Generate interactive graphical moiré patterns and download them as PNG images." />
+  <title>Moiré Generator – Jelle Kindt</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: courier, monospace;
+      background-color: #195414;
+      color: white;
+    }
+
+    header {
+      padding: 2rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      margin-top: 0;
+    }
+
+    nav {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    nav a {
+      margin: 0 1rem;
+      color: #ccc;
+      text-decoration: none;
+    }
+
+    nav a:hover,
+    nav a[aria-current="page"] {
+      text-decoration: underline;
+    }
+
+    .generator {
+      display: grid;
+      grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+      gap: 1rem;
+      padding: 0 1rem 3rem;
+      align-items: start;
+    }
+
+    .controls {
+      background: white;
+      color: #195414;
+      padding: 1rem;
+    }
+
+    .control {
+      margin-bottom: 1rem;
+    }
+
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .control input[type="range"],
+    .control select {
+      width: 100%;
+    }
+
+    .color-control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .color-control input {
+      width: 3rem;
+      height: 2rem;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .buttons {
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    button {
+      font: inherit;
+      padding: 0.75rem;
+      border: 1px solid #195414;
+      background: #195414;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0f3d0c;
+    }
+
+    #download {
+      background: white;
+      color: #195414;
+    }
+
+    #download:hover {
+      background: #e6e6e6;
+    }
+
+    .canvas-wrap {
+      min-width: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: white;
+    }
+
+    #contact {
+      text-align: center;
+      padding: 2rem;
+    }
+
+    @media (max-width: 800px) {
+      .generator {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>JELLE KINDT</h1>
+    <p>Moiré generator</p>
+  </header>
+
+  <nav>
+    <a href="index.html">Projects</a>
+    <a href="print.html">Print</a>
+    <a href="figure.html">Figure</a>
+    <a href="comics.html">Comics</a>
+    <a href="kozine.html">KoZine</a>
+    <a href="about.html">About</a>
+    <a href="moire.html" aria-current="page">Moiré</a>
+    <a href="#contact">Contact</a>
+  </nav>
+
+  <main class="generator">
+    <section class="controls" aria-label="Moiré controls">
+      <div class="control">
+        <label for="pattern">Pattern</label>
+        <select id="pattern">
+          <option value="lines">Lines</option>
+          <option value="dots">Dots</option>
+          <option value="rings">Concentric rings</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="spacingA">Spacing A <output id="spacingAValue" for="spacingA">14</output></label>
+        <input id="spacingA" type="range" min="4" max="40" value="14" />
+      </div>
+
+      <div class="control">
+        <label for="angleA">Angle A <output id="angleAValue" for="angleA">0</output>°</label>
+        <input id="angleA" type="range" min="0" max="180" value="0" />
+      </div>
+
+      <div class="control">
+        <label for="spacingB">Spacing B <output id="spacingBValue" for="spacingB">14</output></label>
+        <input id="spacingB" type="range" min="4" max="40" value="14" />
+      </div>
+
+      <div class="control">
+        <label for="angleB">Angle B <output id="angleBValue" for="angleB">8</output>°</label>
+        <input id="angleB" type="range" min="0" max="180" value="8" />
+      </div>
+
+      <div class="control">
+        <label for="lineWidth">Line / dot size <output id="lineWidthValue" for="lineWidth">2</output></label>
+        <input id="lineWidth" type="range" min="0.5" max="8" step="0.5" value="2" />
+      </div>
+
+      <div class="control">
+        <label for="offsetX">Shift X <output id="offsetXValue" for="offsetX">0</output></label>
+        <input id="offsetX" type="range" min="-100" max="100" value="0" />
+      </div>
+
+      <div class="control">
+        <label for="offsetY">Shift Y <output id="offsetYValue" for="offsetY">0</output></label>
+        <input id="offsetY" type="range" min="-100" max="100" value="0" />
+      </div>
+
+      <div class="control color-control">
+        <label for="colorA">Color A</label>
+        <input id="colorA" type="color" value="#111111" />
+      </div>
+
+      <div class="control color-control">
+        <label for="colorB">Color B</label>
+        <input id="colorB" type="color" value="#195414" />
+      </div>
+
+      <div class="control color-control">
+        <label for="background">Background</label>
+        <input id="background" type="color" value="#ffffff" />
+      </div>
+
+      <div class="buttons">
+        <button id="randomize" type="button">Randomize</button>
+        <button id="download" type="button">Download PNG</button>
+      </div>
+    </section>
+
+    <section class="canvas-wrap" aria-label="Generated moiré pattern">
+      <canvas id="moireCanvas" width="1000" height="1000"></canvas>
+    </section>
+  </main>
+
+  <section id="contact">
+    <p>jelle_kindt@hotmail.com</p>
+  </section>
+
+  <script>
+    const canvas = document.getElementById("moireCanvas");
+    const context = canvas.getContext("2d");
+    const rangeIds = ["spacingA", "angleA", "spacingB", "angleB", "lineWidth", "offsetX", "offsetY"];
+    const colorIds = ["colorA", "colorB", "background"];
+    const controls = {};
+    let renderRequested = false;
+
+    [...rangeIds, ...colorIds, "pattern"].forEach(id => {
+      controls[id] = document.getElementById(id);
+    });
+
+    function getSettings() {
+      return {
+        pattern: controls.pattern.value,
+        spacingA: Number(controls.spacingA.value),
+        angleA: Number(controls.angleA.value),
+        spacingB: Number(controls.spacingB.value),
+        angleB: Number(controls.angleB.value),
+        lineWidth: Number(controls.lineWidth.value),
+        offsetX: Number(controls.offsetX.value),
+        offsetY: Number(controls.offsetY.value),
+        colorA: controls.colorA.value,
+        colorB: controls.colorB.value,
+        background: controls.background.value
+      };
+    }
+
+    function drawPattern(current, layer) {
+      const isA = layer === "A";
+      const spacing = isA ? current.spacingA : current.spacingB;
+      const angle = isA ? current.angleA : current.angleB;
+      const color = isA ? current.colorA : current.colorB;
+      const offsetX = isA ? 0 : current.offsetX;
+      const offsetY = isA ? 0 : current.offsetY;
+      const extent = Math.ceil(Math.hypot(canvas.width, canvas.height) / 2 + Math.abs(offsetX) + Math.abs(offsetY) + spacing * 2);
+
+      context.save();
+      context.translate(canvas.width / 2 + offsetX, canvas.height / 2 + offsetY);
+      context.rotate(angle * Math.PI / 180);
+      context.globalAlpha = 0.85;
+      context.strokeStyle = color;
+      context.fillStyle = color;
+      context.lineWidth = current.lineWidth;
+      context.beginPath();
+
+      if (current.pattern === "lines") {
+        for (let x = -extent; x <= extent; x += spacing) {
+          context.moveTo(x, -extent);
+          context.lineTo(x, extent);
+        }
+        context.stroke();
+      } else if (current.pattern === "dots") {
+        const radius = current.lineWidth;
+        for (let x = -extent; x <= extent; x += spacing) {
+          for (let y = -extent; y <= extent; y += spacing) {
+            context.moveTo(x + radius, y);
+            context.arc(x, y, radius, 0, Math.PI * 2);
+          }
+        }
+        context.fill();
+      } else {
+        for (let radius = spacing; radius <= extent; radius += spacing) {
+          context.moveTo(radius, 0);
+          context.arc(0, 0, radius, 0, Math.PI * 2);
+        }
+        context.stroke();
+      }
+
+      context.restore();
+    }
+
+    function render() {
+      const current = getSettings();
+      context.globalAlpha = 1;
+      context.fillStyle = current.background;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      drawPattern(current, "A");
+      drawPattern(current, "B");
+    }
+
+    function requestRender() {
+      if (renderRequested) return;
+      renderRequested = true;
+      requestAnimationFrame(() => {
+        renderRequested = false;
+        render();
+      });
+    }
+
+    function updateOutputs() {
+      rangeIds.forEach(id => {
+        document.getElementById(`${id}Value`).value = controls[id].value;
+      });
+      const rings = controls.pattern.value === "rings";
+      controls.angleA.disabled = rings;
+      controls.angleB.disabled = rings;
+    }
+
+    function randomize() {
+      const randomInteger = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+      controls.spacingA.value = randomInteger(6, 24);
+      controls.spacingB.value = randomInteger(6, 24);
+      controls.angleA.value = randomInteger(0, 180);
+      controls.angleB.value = randomInteger(0, 180);
+      controls.lineWidth.value = randomInteger(1, 8) / 2;
+      controls.offsetX.value = randomInteger(-60, 60);
+      controls.offsetY.value = randomInteger(-60, 60);
+      updateOutputs();
+      requestRender();
+    }
+
+    [...rangeIds, ...colorIds].forEach(id => {
+      controls[id].addEventListener("input", () => {
+        updateOutputs();
+        requestRender();
+      });
+    });
+
+    controls.pattern.addEventListener("change", () => {
+      updateOutputs();
+      requestRender();
+    });
+
+    document.getElementById("randomize").addEventListener("click", randomize);
+    document.getElementById("download").addEventListener("click", () => {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "moire.png";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+      }, "image/png");
+    });
+
+    updateOutputs();
+    render();
+  </script>
+
+</body>
+</html>
